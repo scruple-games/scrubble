@@ -1,0 +1,325 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scrubble — Scrabble with Scruple eCash</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand" id="brandHome" role="button" tabindex="0">
+      <div class="brand-tiles">
+        <span class="mini-tile">S</span>
+        <span class="mini-tile">C</span>
+        <span class="mini-tile">R</span>
+        <span class="mini-tile">U</span>
+        <span class="mini-tile">B</span>
+      </div>
+      <div>
+        <div class="brand-name">Scrubble</div>
+        <div class="brand-sub">Word play settled in Scruple eCash</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="mintBadge" class="badge badge-warn">MOCK</span>
+      <a id="adminLink" href="/admin" class="btn btn-ghost hidden">Admin</a>
+      <div id="authArea">
+        <button id="loginBtn" class="btn btn-primary">Sign in (NIP-07)</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="warningBanner" class="warning-banner hidden"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <main class="container">
+    <!-- Welcome / Landing View (shown when logged out and not in a room) -->
+    <section id="welcomeView" class="view welcome-view">
+      <div class="welcome-hero">
+        <div class="welcome-copy">
+          <div class="eyebrow">℈ Scruple Edition · 2–4 Players</div>
+          <h1>Classic word play,<br>settled in eCash.</h1>
+          <p class="muted welcome-sub">
+            15×15 board, 63,653-word dictionary, blank wildcards, and provably fair tile bag shuffles.
+            Buy-ins lock into an exact-grain pool split proportionally by final score.
+          </p>
+          <div class="welcome-ctas">
+            <button id="welcomeLoginBtn" class="btn btn-primary btn-lg">Sign in with Nostr (NIP-07)</button>
+            <span class="muted small">No account or password — your pubkey holds your seat.</span>
+          </div>
+        </div>
+        <div class="welcome-showcase" aria-hidden="true">
+          <div class="hero-tile-word">
+            <span class="hero-tile t1">W<sub>4</sub></span>
+            <span class="hero-tile t2">O<sub>1</sub></span>
+            <span class="hero-tile t3">R<sub>1</sub></span>
+            <span class="hero-tile t4">D<sub>2</sub></span>
+            <span class="hero-tile t5">S<sub>1</sub></span>
+          </div>
+          <div class="hero-tile-word row-2-word">
+            <span class="hero-tile accent-tile">X<sub>8</sub></span>
+            <span class="hero-tile accent-tile">S<sub>1</sub></span>
+            <span class="hero-tile accent-tile">L<sub>1</sub></span>
+          </div>
+          <div class="showcase-pill">Triple Word · +50 Bingo Bonus</div>
+        </div>
+      </div>
+
+      <div class="welcome-steps">
+        <div class="card step-card">
+          <div class="step-num">01</div>
+          <h3>Sign In with Nostr</h3>
+          <p class="muted small">Use any NIP-07 extension (<code>window.nostr</code>) to sign a one-time challenge. Your <code>kind:0</code> name prefills automatically.</p>
+        </div>
+        <div class="card step-card">
+          <div class="step-num">02</div>
+          <h3>Create or Join a Table</h3>
+          <p class="muted small">Pick your buy-in and fund via mint quote or exact <code>scashA…</code> bearer note — swap fees are absorbed up to the safety cap.</p>
+        </div>
+        <div class="card step-card">
+          <div class="step-num">03</div>
+          <h3>Play &amp; Settle</h3>
+          <p class="muted small">Verify the 100-tile bag shuffle in your browser with Web Crypto and claim your exact share as a fresh eCash note or L1 melt.</p>
+        </div>
+      </div>
+
+      <div class="card" style="margin-top:18px;">
+        <div class="row-between">
+          <h3>Live Tables</h3>
+          <button id="welcomeRefreshRoomsBtn" class="btn btn-ghost btn-sm">Refresh</button>
+        </div>
+        <p class="muted small">Browse open lobbies or watch active matches before signing in.</p>
+        <div id="welcomeRoomsList" class="rooms-list muted">Loading live tables…</div>
+      </div>
+    </section>
+
+    <!-- Home / Room List View -->
+    <section id="homeView" class="view hidden">
+      <div class="grid-2">
+        <div class="card">
+          <h2>Create a Match</h2>
+          <p class="muted">Play classic 15×15 Scrabble with 2–4 players. Every buy-in is locked in the exact-grain room pool and distributed proportionally to final scores.</p>
+          <form id="createRoomForm" class="stack">
+            <label>
+              <span>Room name <small class="muted">(optional)</small></span>
+              <input id="roomNameInput" type="text" maxlength="48" placeholder="Friday Word Night">
+            </label>
+            <label>
+              <span>Your display name</span>
+              <input id="displayNameInput" type="text" maxlength="24" placeholder="Auto-filled from Nostr kind:0">
+            </label>
+            <div class="row-2">
+              <label>
+                <span>Buy-in (grains)</span>
+                <input id="buyInInput" type="number" min="5000" step="1000" value="1000000">
+                <small id="buyInXslHint" class="muted">0.01 XSL</small>
+              </label>
+              <label>
+                <span>Max players</span>
+                <select id="maxPlayersSelect">
+                  <option value="2">2 players</option>
+                  <option value="3">3 players</option>
+                  <option value="4" selected>4 players</option>
+                </select>
+              </label>
+            </div>
+            <button type="submit" class="btn btn-primary">Create Room</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <h2>Join by Room Code</h2>
+          <form id="joinCodeForm" class="row-inline">
+            <input id="joinCodeInput" type="text" maxlength="8" placeholder="ABC123" class="code-input">
+            <button type="submit" class="btn btn-secondary">Join</button>
+          </form>
+          <hr class="sep">
+          <div class="row-between">
+            <h3>Recent Rooms</h3>
+            <button id="refreshRoomsBtn" class="btn btn-ghost btn-sm">Refresh</button>
+          </div>
+          <div id="roomsList" class="rooms-list muted">Loading rooms…</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Room View (Lobby / Active / Finished) -->
+    <section id="roomView" class="view hidden">
+      <div class="room-header card">
+        <div class="room-title-block">
+          <div class="row-inline-wrap">
+            <h2 id="roomTitle">Room</h2>
+            <span id="roomCodeBadge" class="code-pill" title="Click to copy link">------</span>
+            <span id="roomStatusBadge" class="badge">LOBBY</span>
+          </div>
+          <div id="roomMeta" class="muted small"></div>
+        </div>
+        <div class="room-actions">
+          <button id="roomFairnessBtn" class="btn btn-secondary btn-sm" title="Inspect & verify provably fair randomness">Fairness</button>
+          <button id="copyCodeBtn" class="btn btn-secondary btn-sm">Copy Code</button>
+          <button id="copyLinkBtn" class="btn btn-secondary btn-sm">Copy Link</button>
+          <button id="backHomeBtn" class="btn btn-ghost btn-sm">← Lobby</button>
+          <button id="leaveRoomBtn" class="btn btn-ghost btn-sm hidden">Leave</button>
+          <button id="cancelRoomBtn" class="btn btn-danger btn-sm hidden">Cancel Room</button>
+          <button id="startGameBtn" class="btn btn-primary btn-sm hidden">Start Match</button>
+        </div>
+      </div>
+
+      <!-- Funding panel (visible in LOBBY) -->
+      <div id="lobbyFundingPanel" class="card hidden">
+        <div class="grid-2">
+          <div>
+            <h3>Fund Your Buy-In</h3>
+            <p class="muted small">
+              Buy-in: <strong id="fundBuyInLabel"></strong>.
+              Incoming <code>scashA...</code> notes are swapped on receipt at the mint before crediting.
+            </p>
+            <div id="fundingStatusText" class="funding-status"></div>
+            <div id="fundingControls" class="stack-sm">
+              <button id="createQuoteBtn" class="btn btn-primary btn-sm">Create Mint Quote</button>
+              <div id="quoteBox" class="quote-box hidden">
+                <div class="small muted">Quote ID: <code id="quoteIdText"></code></div>
+                <div class="small muted">Deposit address: <code id="quoteAddrText"></code></div>
+                <div class="row-inline-wrap">
+                  <button id="simPayBtn" class="btn btn-secondary btn-sm hidden">Simulate L1 Pay (Mock)</button>
+                  <button id="claimQuoteBtn" class="btn btn-primary btn-sm">Claim &amp; Credit Buy-In</button>
+                </div>
+              </div>
+              <hr class="sep">
+              <label>
+                <span class="small">Or pay directly with a <code>scashA...</code> bearer note</span>
+                <textarea id="bearerNoteInput" rows="2" placeholder="scashA..."></textarea>
+              </label>
+              <button id="submitNoteBtn" class="btn btn-secondary btn-sm">Swap &amp; Fund Note</button>
+            </div>
+          </div>
+          <div>
+            <h3>Players in Lobby</h3>
+            <div id="lobbyPlayersList" class="players-lobby-list"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Unified Match Complete / Settlement Panel (Scrupoly style) -->
+      <div id="matchCompletePanel" class="card hidden" style="margin-bottom:18px;">
+        <div class="settlement-hero">
+          <div class="eyebrow">Match Complete</div>
+          <h2 id="winnerHeroTitle" class="winner-hero-title">—</h2>
+          <div id="winnerHeroSub" class="muted small"></div>
+          <div class="row-inline-wrap" style="justify-content:center;margin-top:14px;">
+            <button id="toggleFinalBoardBtn" class="btn btn-secondary btn-sm">View Final Board</button>
+            <button id="settlementBackLobbyBtn" class="btn btn-ghost btn-sm">Back to Lobby</button>
+          </div>
+        </div>
+        <h3>Final Settlement &amp; Payout Claim</h3>
+        <p class="muted small" style="margin-top:0;">
+          Total pool strictly equals funded buy-ins (zero house float). Claim your payout as a fresh
+          <code>scashA…</code> bearer note or melt directly to a Scruple Bech32m address (&ge; 5,000 grains dust floor).
+        </p>
+        <div id="settlementHeroList" class="stack-sm"></div>
+      </div>
+
+      <!-- Main Game Layout (ACTIVE / or FINISHED when toggled) -->
+      <div id="gameLayout" class="game-layout hidden">
+        <div class="board-column">
+          <div class="turn-strip card-tight">
+            <div id="turnBanner" class="turn-banner">Waiting…</div>
+            <div class="row-inline-wrap">
+              <span id="bagCountPill" class="pill">Bag: 100</span>
+              <span id="timerPill" class="pill">--:--</span>
+              <button id="resolveTimeoutBtn" class="btn btn-danger btn-sm hidden">Resolve Timeout</button>
+            </div>
+          </div>
+
+          <div class="board-frame">
+            <div id="boardGrid" class="board-grid" aria-label="Scrubble 15 by 15 board"></div>
+          </div>
+
+          <!-- Preview bar -->
+          <div id="previewBar" class="preview-bar muted">
+            Select a tile from your rack and click a board square to place it.
+          </div>
+
+          <!-- Rack + Action Controls -->
+          <div id="rackPanel" class="rack-panel card-tight">
+            <div id="rackTiles" class="rack-tiles"></div>
+            <div class="rack-actions">
+              <button id="shuffleRackBtn" class="btn btn-ghost btn-sm">Shuffle</button>
+              <button id="recallTilesBtn" class="btn btn-ghost btn-sm">Recall</button>
+              <button id="exchangeToggleBtn" class="btn btn-secondary btn-sm">Exchange</button>
+              <button id="passBtn" class="btn btn-ghost btn-sm">Pass</button>
+              <button id="playWordBtn" class="btn btn-primary">Play Word</button>
+            </div>
+          </div>
+        </div>
+
+        <aside class="side-column">
+          <div class="card">
+            <div class="row-between">
+              <h3>Scoreboard</h3>
+              <button id="concedeBtn" class="btn btn-ghost btn-sm danger-text hidden">Concede</button>
+            </div>
+            <div id="scoreboardList" class="scoreboard-list"></div>
+          </div>
+
+          <div id="settlementPanel" class="card hidden">
+            <h3>Settlement &amp; Payouts</h3>
+            <div id="settlementsList" class="stack-sm"></div>
+          </div>
+
+          <div class="card">
+            <h3>Move Log</h3>
+            <div id="moveLog" class="move-log"></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+  </main>
+
+  <!-- Provably Fair Verifier Modal (Scrupoly style) -->
+  <div id="fairnessModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="fairnessModalTitle">
+    <div class="modal-card" style="width:min(540px,94vw);">
+      <div class="eyebrow" style="margin-bottom:6px;">Commit-Reveal Randomness</div>
+      <h3 id="fairnessModalTitle">Provably Fair Verifier</h3>
+      <p class="muted small" style="margin-top:0;">
+        Before turn 1, the server commits to a SHA-256 hash of its secret seed. Once the match ends,
+        the seed is revealed so your browser can independently verify the 100-tile bag shuffle using Web Crypto.
+      </p>
+      <div id="fairnessBox" class="fairness-box small muted" style="background:var(--bg-elev);border:1px solid var(--border);border-radius:8px;padding:12px;"></div>
+      <div id="fairTerminalBox" class="hidden" style="background:var(--bg-elev);border:1px solid var(--border);border-radius:8px;padding:12px;margin-top:8px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <span class="small muted">Independent Terminal Check (sha256sum)</span>
+          <button id="copyFairCmdBtn" class="btn btn-secondary btn-sm">Copy Command</button>
+        </div>
+        <pre id="fairTerminalCmd" class="small" style="margin:0;white-space:pre-wrap;word-break:break-all;color:var(--accent);"></pre>
+      </div>
+      <div id="verifyResult" class="small" style="margin:8px 0;"></div>
+      <div id="fairOrderBox" class="hidden" style="background:var(--bg-elev);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:8px;">
+        <div class="row-between" style="margin-bottom:6px;">
+          <span class="small muted">Initial Shuffled Tile Bag</span>
+          <span id="fairOrderCount" class="badge">0</span>
+        </div>
+        <div id="fairOrderList" class="small muted" style="max-height:140px;overflow-y:auto;line-height:1.6;word-break:break-word;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;"></div>
+      </div>
+      <div class="row-between" style="margin-top:12px;">
+        <button id="verifyFairnessBtn" class="btn btn-primary btn-sm hidden">Verify Bag Shuffle (Web Crypto)</button>
+        <button id="fairnessCloseBtn" class="btn btn-ghost btn-sm">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Blank tile picker modal -->
+  <div id="blankModal" class="modal hidden" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <h3>Choose a letter for your blank tile</h3>
+      <div id="blankLetterGrid" class="blank-grid"></div>
+      <div class="modal-footer">
+        <button id="blankCancelBtn" class="btn btn-ghost btn-sm">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
